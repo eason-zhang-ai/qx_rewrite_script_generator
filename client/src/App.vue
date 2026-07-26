@@ -173,11 +173,16 @@ async function deleteTask(id) {
   }
 }
 
-function updateInput(inputData) {
+async function updateInput(inputData) {
   if (activeTask.value) {
     const index = tasks.value.findIndex(t => t.id === activeTaskId.value)
     if (index !== -1) {
-      tasks.value[index].input_data = inputData
+      try {
+        const updated = await updateTask(activeTaskId.value, { input_data: inputData })
+        Object.assign(tasks.value[index], updated)
+      } catch (err) {
+        console.error('Failed to persist task input:', err)
+      }
     }
   }
 }

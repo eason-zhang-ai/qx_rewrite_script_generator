@@ -23,8 +23,8 @@ const DEFAULT_TEMPLATE = {
 # 处理要求
 1. 脚本转换：移除原有的 $task.fetch 主动请求逻辑，改为使用 QX 内置的 $response 对象进行拦截修改，并通过 $done({body: JSON.stringify(obj)}) 返回。
 2. 字段修改逻辑：
-   - 如果我提供了【真实会员响应体】，请精准对比两个 JSON 的差异，将非 VIP 响应��中的差异字段全部修改为 VIP 的值。
-   - 如果我提供的是"无"，请根据常见 App 的鉴权逻辑和原始响应体中的字段语义（如 vip, isPro, subscriptionStatus, expireTime, level 等）���行合理推断和修改，并加上清晰的注释说明。
+   - 如果我提供了【真实会员响应体】，请精准对比两个 JSON 的差异，将非 VIP 响应体中的差异字段全部修改为 VIP 的值。
+   - 如果我提供的是"无"，请根据常见 App 的鉴权逻辑和原始响应体中的字段语义（如 vip, isPro, subscriptionStatus, expireTime, level 等）进行合理推断和修改，并加上清晰的注释说明。
 3. 容错处理：必须包含 try...catch，解析失败时打印错误日志并执行 $done({}) 放行，防止 App 白屏或功能异常。
 4. 日志输出：修改成功后，使用 console.log 打印核心修改的字段，方便我在 QX 日志中确认脚本是否生效。
 5. 配置输出：在脚本顶部以注释的形式，输出对应的 QX [rewrite_local] 正则匹配规则和 [mitm] hostname 配置。`,

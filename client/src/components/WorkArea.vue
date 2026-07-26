@@ -9,6 +9,7 @@
           <el-form-item label="原始抓包脚本" required>
             <el-input
               v-model="inputForm.rawScript"
+              @input="persistInput"
               type="textarea"
               :rows="8"
               placeholder="粘贴抓包获取的原始请求脚本（$task.fetch 或 $httpClient）..."
@@ -20,6 +21,7 @@
               <el-form-item label="当前账号响应体（非VIP）">
                 <el-input
                   v-model="inputForm.originalResponse"
+                  @input="persistInput"
                   type="textarea"
                   :rows="4"
                   placeholder="可选：当前非VIP账号的 API 响应 JSON..."
@@ -30,6 +32,7 @@
               <el-form-item label="VIP 会员响应体">
                 <el-input
                   v-model="inputForm.vipResponse"
+                  @input="persistInput"
                   type="textarea"
                   :rows="4"
                   placeholder="可选：VIP会员账号的 API 响应 JSON（如果有）..."
@@ -130,7 +133,7 @@ const guideText = computed(() => {
   if (!props.output) return ''
   // 移除代码块后的内容作为使用说明
   let text = props.output
-  // 移除 ```javascript ... ``` ��
+  // 移除 ```javascript ... ``` 块
   text = text.replace(/```javascript\n[\s\S]*?```/g, '')
   // 移除 ``` 块
   text = text.replace(/```[\s\S]*?```/g, '')
@@ -141,7 +144,13 @@ const guideText = computed(() => {
 
 // Watch for task changes
 watch(() => props.task, (newTask) => {
-  if (newTask && newTask.input_data) {
+  inputForm.value = {
+    rawScript: '',
+    originalResponse: '',
+    vipResponse: ''
+  }
+
+  if (newTask?.input_data) {
     try {
       const data = JSON.parse(newTask.input_data)
       inputForm.value = {
@@ -161,7 +170,11 @@ function clearInput() {
     originalResponse: '',
     vipResponse: ''
   }
-  emit('update-input', '')
+  persistInput()
+}
+
+function persistInput() {
+  emit('update-input', JSON.stringify(inputForm.value))
 }
 
 function handleGenerate() {
@@ -169,8 +182,10 @@ function handleGenerate() {
     ElMessage.warning('请输入原始抓包脚本')
     return
   }
-  // 传递 JSON 格式的数据
-  emit('generate', JSON.stringify(inputForm.value))
+  // 生成前再次持久化当前输入，确保任务记录与请求内容一致
+  const inputData = JSON.stringify(inputForm.value)
+  emit('update-input', inputData)
+  emit('generate', inputData)
 }
 
 async function copyCode() {

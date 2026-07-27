@@ -7,10 +7,11 @@ import * as llm from '../utils/llm'
 /**
  * 生成脚本（流式输出）
  * @param {string} inputData - JSON 字符串 { rawScript, originalResponse, vipResponse }
+ * @param {number|string|null} taskId - 当前项目 ID；未提供时才创建项目
  * @param {function} onChunk - 每个块的回调
  * @param {function} onComplete - 完成时的回调，接收 taskId
  */
-export async function generateScript(inputData, onChunk, onComplete) {
+export async function generateScript(inputData, taskId, onChunk, onComplete) {
   // 解析输入数据
   let userInput
   try {
@@ -32,14 +33,16 @@ export async function generateScript(inputData, onChunk, onComplete) {
     throw new Error('未找到提示词模板')
   }
 
-  // 创建任务记录
+  // 优先覆盖当前项目；只有没有当前项目时才创建新项目。
+  const existingTask = taskId !== null && taskId !== undefined ? storage.getTask(taskId) : null
   const task = storage.saveTask({
-    name: `任务 ${new Date().toLocaleString()}`,
+    ...(existingTask || { name: `任务 ${new Date().toLocaleString()}` }),
     input_data: inputData,
     api_config_id: config.id,
     prompt_template_id: template.id,
     status: 'streaming',
-    output_script: ''
+    output_script: '',
+    error_message: ''
   })
 
   let fullOutput = ''

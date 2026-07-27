@@ -201,7 +201,7 @@ async function handleGenerate(inputData) {
   output.value = ''
 
   try {
-    await generateScript(inputData, (chunk) => {
+    await generateScript(inputData, activeTaskId.value, (chunk) => {
       output.value += chunk
     }, (taskId) => {
       // Update task with new output

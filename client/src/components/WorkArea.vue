@@ -59,17 +59,15 @@
         <el-tab-pane name="output">
           <template #label><span class="workspace-tab-label"><span>02</span>生成结果</span></template>
           <div class="output-section">
-            <div class="output-header">
-              <div class="output-actions">
-                <el-button size="small" @click="copyCode" :disabled="!scriptCode">
-                  <el-icon><CopyDocument /></el-icon>
-                  复制代码
-                </el-button>
-                <el-button size="small" @click="downloadCode" :disabled="!scriptCode">
-                  <el-icon><Download /></el-icon>
-                  下载
-                </el-button>
-              </div>
+            <div class="output-actions result-actions">
+              <el-button size="small" @click="copyCode" :disabled="!scriptCode">
+                <el-icon><CopyDocument /></el-icon>
+                复制代码
+              </el-button>
+              <el-button size="small" @click="downloadCode" :disabled="!scriptCode">
+                <el-icon><Download /></el-icon>
+                下载
+              </el-button>
             </div>
 
             <el-tabs v-model="outputTab" class="output-tabs">
@@ -371,6 +369,7 @@ function downloadCode() {
 }
 
 .output-section {
+  position: relative;
   background: #fff;
   border: 1px solid rgba(0,0,0,.06);
   border-radius: 16px; padding: 24px;
@@ -381,17 +380,12 @@ function downloadCode() {
   flex-direction: column;
 }
 
-.output-header {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
 .output-actions {
   display: flex;
   gap: 8px;
 }
+
+.result-actions { position: absolute; top: 24px; right: 24px; z-index: 1; }
 
 .output-tabs {
   flex: 1;
@@ -403,6 +397,8 @@ function downloadCode() {
   flex: 1;
   overflow: hidden;
 }
+
+.output-tabs :deep(.el-tabs__header) { padding-right: 180px; }
 
 .output-tabs :deep(.el-tab-pane) {
   height: 100%;
@@ -572,8 +568,9 @@ function downloadCode() {
   .input-section, .output-section { padding:18px 14px; border-radius:14px; }
   :deep(.el-row) { display:block; }
   :deep(.el-col-12) { max-width:100%; flex:0 0 100%; }
-  .output-header { align-items:flex-start; gap:12px; }
   .output-actions { flex-wrap:wrap; justify-content:flex-end; }
+  .result-actions { position: static; margin-bottom: 8px; }
+  .output-tabs :deep(.el-tabs__header) { padding-right: 0; }
   .chat-message { max-width: 96%; }
 }
 </style>

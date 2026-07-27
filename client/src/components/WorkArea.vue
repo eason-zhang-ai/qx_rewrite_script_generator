@@ -59,20 +59,19 @@
         <el-tab-pane name="output">
           <template #label><span class="workspace-tab-label"><span>02</span>生成结果</span></template>
           <div class="output-section">
-            <div class="output-actions result-actions">
-              <el-button size="small" @click="copyCode" :disabled="!scriptCode">
-                <el-icon><CopyDocument /></el-icon>
-                复制代码
-              </el-button>
-              <el-button size="small" @click="downloadCode" :disabled="!scriptCode">
-                <el-icon><Download /></el-icon>
-                下载
-              </el-button>
-            </div>
-
             <el-tabs v-model="outputTab" class="output-tabs">
               <el-tab-pane label="脚本代码" name="code">
                 <div class="output-content code-area">
+                  <div class="code-actions">
+                    <el-button size="small" @click="copyCode" :disabled="!scriptCode">
+                      <el-icon><CopyDocument /></el-icon>
+                      复制
+                    </el-button>
+                    <el-button size="small" @click="downloadCode" :disabled="!scriptCode">
+                      <el-icon><Download /></el-icon>
+                      下载
+                    </el-button>
+                  </div>
                   <pre v-if="scriptCode"><code>{{ scriptCode }}</code></pre>
                   <el-empty v-else description="生成的脚本代码将显示在这里" :image-size="80" />
                 </div>
@@ -380,13 +379,6 @@ function downloadCode() {
   flex-direction: column;
 }
 
-.output-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.result-actions { position: absolute; top: 24px; right: 24px; z-index: 1; }
-
 .output-tabs {
   flex: 1;
   display: flex;
@@ -397,8 +389,6 @@ function downloadCode() {
   flex: 1;
   overflow: hidden;
 }
-
-.output-tabs :deep(.el-tabs__header) { padding-right: 180px; }
 
 .output-tabs :deep(.el-tab-pane) {
   height: 100%;
@@ -414,13 +404,15 @@ function downloadCode() {
 }
 
 .code-area {
+  position: relative;
   background: #17171a;
   padding: 0;
 }
 
+.code-actions { position: absolute; top: 12px; right: 12px; z-index: 1; display: flex; gap: 8px; }
 .code-area pre {
   margin: 0;
-  padding: 16px;
+  padding: 58px 16px 16px;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   font-size: 13px;
   line-height: 1.6;
@@ -568,9 +560,6 @@ function downloadCode() {
   .input-section, .output-section { padding:18px 14px; border-radius:14px; }
   :deep(.el-row) { display:block; }
   :deep(.el-col-12) { max-width:100%; flex:0 0 100%; }
-  .output-actions { flex-wrap:wrap; justify-content:flex-end; }
-  .result-actions { position: static; margin-bottom: 8px; }
-  .output-tabs :deep(.el-tabs__header) { padding-right: 0; }
   .chat-message { max-width: 96%; }
 }
 </style>

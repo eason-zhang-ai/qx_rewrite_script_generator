@@ -2,10 +2,9 @@
   <div class="task-list">
     <!-- Header -->
     <div class="task-list-header">
-      <h3>任务列表</h3>
-      <el-button type="primary" size="small" @click="$emit('new')">
+      <div><span class="eyebrow">工作区</span><h3>最近项目</h3></div>
+      <el-button type="primary" size="small" circle aria-label="新建项目" @click="$emit('new')">
         <el-icon><Plus /></el-icon>
-        新建
       </el-button>
     </div>
 
@@ -18,8 +17,11 @@
         @click="$emit('select', task.id)"
       >
         <div class="task-info">
+          <span class="task-icon"><el-icon><Document /></el-icon></span>
+          <span class="task-text">
           <span class="task-name">{{ task.name }}</span>
           <span class="task-time">{{ formatTime(task.updated_at) }}</span>
+          </span>
         </div>
         <div class="task-actions" @click.stop>
           <el-dropdown trigger="click" @command="handleCommand($event, task)">
@@ -72,7 +74,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { Plus, MoreFilled, Edit, Delete, Folder, FolderOpened } from '@element-plus/icons-vue'
+import { Plus, MoreFilled, Edit, Delete, Folder, FolderOpened, Document } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 
 const props = defineProps({
@@ -159,40 +161,41 @@ function confirmRename() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px;
-  border-bottom: 1px solid #e4e7ed;
+  padding: 22px 16px 12px;
 }
 
 .task-list-header h3 {
-  font-size: 15px;
-  font-weight: 600;
-  color: #303133;
+  font-size: 20px; letter-spacing: -.45px;
+  font-weight: 650; color: #1d1d1f;
 }
+.eyebrow { display:block; margin-bottom: 2px; color:#86868b; font-size:10px; font-weight:650; letter-spacing:.7px; text-transform:uppercase; }
+.task-list-header .el-button { width:30px; height:30px; box-shadow: 0 3px 10px rgba(0,113,227,.2); }
 
 .task-items {
   flex: 1;
   overflow-y: auto;
-  padding: 8px;
+  padding: 6px 10px 12px;
 }
 
 .task-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px;
-  margin-bottom: 4px;
-  border-radius: 6px;
+  min-height: 58px; padding: 9px 8px;
+  margin-bottom: 3px; border: 1px solid transparent;
+  border-radius: 10px;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .task-item:hover {
-  background: #f5f7fa;
+  background: rgba(0,0,0,.035);
 }
 
 .task-item.active {
-  background: #ecf5ff;
-  border: 1px solid #409eff;
+  background: #fff;
+  border-color: rgba(0,0,0,.06);
+  box-shadow: 0 3px 12px rgba(0,0,0,.07);
 }
 
 .task-item.archived {
@@ -201,15 +204,17 @@ function confirmRename() {
 
 .task-info {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center; gap: 10px;
   flex: 1;
   min-width: 0;
 }
+.task-icon { flex: 0 0 auto; width: 32px; height: 32px; display:grid; place-items:center; border-radius:8px; background:#e8e8ed; color:#6e6e73; }
+.task-item.active .task-icon { color:#fff; background:#0071e3; }
+.task-text { min-width:0; display:flex; flex-direction:column; gap:3px; }
 
 .task-name {
   font-size: 14px;
-  color: #303133;
+  color: #1d1d1f; font-weight: 520;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -217,7 +222,7 @@ function confirmRename() {
 
 .task-time {
   font-size: 12px;
-  color: #909399;
+  color: #86868b;
 }
 
 .task-actions {
@@ -228,6 +233,7 @@ function confirmRename() {
 .task-item:hover .task-actions {
   opacity: 1;
 }
+.task-item.active .task-actions { opacity: 1; }
 
 .empty-state {
   padding: 40px 20px;

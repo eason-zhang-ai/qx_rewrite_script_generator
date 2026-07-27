@@ -1,15 +1,20 @@
 <template>
   <div class="app-container">
-    <!-- Header -->
     <header class="app-header">
       <div class="header-left">
-        <h1 class="app-title">QX Script Generator</h1>
-        <span class="subtitle">Quantumult X Rewrite 脚本生成器</span>
+        <div class="app-mark" aria-hidden="true">QX</div>
+        <div>
+          <h1 class="app-title">Rewrite Studio</h1>
+          <span class="subtitle">Quantumult X 脚本工作台</span>
+        </div>
       </div>
       <div class="header-right">
-        <el-button type="primary" @click="showSettings = true">
+        <div :class="['connection-pill', { offline: !activeConfig }]">
+          <span class="status-dot"></span>
+          {{ activeConfig ? activeConfig.model : '尚未配置模型' }}
+        </div>
+        <el-button class="settings-button" circle aria-label="打开设置" @click="showSettings = true">
           <el-icon><Setting /></el-icon>
-          设置
         </el-button>
       </div>
     </header>
@@ -41,11 +46,10 @@
       </section>
     </main>
 
-    <!-- Footer Status Bar -->
     <footer class="app-footer">
-      <span v-if="activeConfig">API: {{ activeConfig.name }} | Model: {{ activeConfig.model }}</span>
-      <span v-else class="warning">⚠️ 未配置 API，请先在设置中添加</span>
-      <span v-if="activeTemplate"> | Template: {{ activeTemplate.name }}</span>
+      <span><span class="footer-dot"></span>{{ activeConfig ? `${activeConfig.name} 已连接` : 'API 待配置' }}</span>
+      <span v-if="activeTemplate">模板 · {{ activeTemplate.name }}</span>
+      <span class="privacy-note">数据仅保存在此设备</span>
     </footer>
 
     <!-- Settings Dialog -->
@@ -235,39 +239,84 @@ html, body, #app {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
+:root {
+  color: #1d1d1f;
+  background: #f5f5f7;
+  font-synthesis: none;
+  --apple-blue: #0071e3;
+  --apple-blue-hover: #0077ed;
+  --separator: rgba(0, 0, 0, 0.08);
+  --secondary: #6e6e73;
+}
+
+button, input, textarea { font: inherit; }
+
 .app-container {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #f5f7fa;
+  min-height: 100%;
+  background: #f5f5f7;
 }
 
 .app-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 20px;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  height: 72px;
+  padding: 0 24px;
+  background: rgba(255, 255, 255, 0.78);
+  border-bottom: 1px solid var(--separator);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  z-index: 10;
 }
 
 .header-left {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
 }
 
+.app-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(145deg, #0a84ff, #0062cc);
+  box-shadow: 0 5px 14px rgba(0, 113, 227, .24), inset 0 1px rgba(255,255,255,.35);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -.3px;
+}
+
 .app-title {
-  font-size: 20px;
-  font-weight: 600;
-  color: #303133;
+  font-size: 17px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -.35px;
 }
 
 .subtitle {
-  font-size: 13px;
-  color: #909399;
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--secondary);
 }
+
+.header-right { display: flex; align-items: center; gap: 12px; }
+.connection-pill {
+  display: flex; align-items: center; gap: 7px;
+  height: 30px; padding: 0 11px;
+  border-radius: 999px; background: rgba(52,199,89,.1);
+  color: #248a3d; font-size: 12px; font-weight: 550;
+}
+.connection-pill.offline { background: rgba(255,149,0,.1); color: #b25000; }
+.status-dot, .footer-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.settings-button { border-color: var(--separator) !important; background: rgba(255,255,255,.65) !important; }
+.settings-button:hover { color: var(--apple-blue) !important; background: #fff !important; }
 
 .app-main {
   display: flex;
@@ -276,27 +325,36 @@ html, body, #app {
 }
 
 .task-panel {
-  width: 280px;
-  background: #fff;
-  border-right: 1px solid #e4e7ed;
+  width: 292px;
+  background: rgba(246, 246, 248, .92);
+  border-right: 1px solid var(--separator);
   overflow-y: auto;
 }
 
 .work-area {
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
+  padding: 28px clamp(20px, 3vw, 44px) 40px;
 }
 
 .app-footer {
-  padding: 8px 20px;
-  background: #fff;
-  border-top: 1px solid #e4e7ed;
-  font-size: 12px;
-  color: #606266;
+  min-height: 34px; padding: 0 24px;
+  display: flex; align-items: center; gap: 18px;
+  background: rgba(255,255,255,.72); border-top: 1px solid var(--separator);
+  font-size: 11px; color: var(--secondary);
 }
+.app-footer > span { display: flex; align-items: center; gap: 6px; }
+.privacy-note { margin-left: auto; }
 
-.warning {
-  color: #e6a23c;
+.el-button--primary { --el-button-bg-color: var(--apple-blue); --el-button-border-color: var(--apple-blue); --el-button-hover-bg-color: var(--apple-blue-hover); --el-button-hover-border-color: var(--apple-blue-hover); }
+.el-button { border-radius: 9px; font-weight: 550; }
+.el-dialog { border-radius: 18px !important; box-shadow: 0 24px 80px rgba(0,0,0,.18) !important; }
+
+@media (max-width: 760px) {
+  .subtitle, .connection-pill, .app-footer { display: none; }
+  .app-header { height: 60px; padding: 0 14px; }
+  .app-main { display: block; overflow-y: auto; }
+  .task-panel { width: 100%; height: 190px; border-right: 0; border-bottom: 1px solid var(--separator); }
+  .work-area { overflow: visible; padding: 18px 12px 30px; }
 }
 </style>

@@ -3,10 +3,12 @@
     <div class="work-container">
       <!-- Input Section -->
       <div class="input-section">
-        <h3 class="section-title">输入信息</h3>
+        <div class="section-heading">
+          <div><span class="step-label">01 · SOURCE</span><h3 class="section-title">准备转换内容</h3><p>提供请求脚本，响应样本可帮助模型生成更准确的结果。</p></div>
+        </div>
         
         <el-form label-position="top" class="input-form">
-          <el-form-item label="原始抓包脚本" required>
+          <el-form-item label="原始抓包脚本 · 必填" required>
             <el-input
               v-model="inputForm.rawScript"
               @input="persistInput"
@@ -54,7 +56,7 @@
       <!-- Output Section -->
       <div class="output-section">
         <div class="output-header">
-          <h3 class="section-title">输出结果</h3>
+          <div><span class="step-label">02 · OUTPUT</span><h3 class="section-title">生成结果</h3></div>
           <div class="output-actions">
             <el-button size="small" @click="copyCode" :disabled="!scriptCode">
               <el-icon><CopyDocument /></el-icon>
@@ -217,43 +219,45 @@ function downloadCode() {
 }
 
 .work-container {
-  max-width: 1400px;
+  max-width: 1180px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 .section-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
-  margin-bottom: 12px;
+  font-size: 22px; line-height: 1.25;
+  font-weight: 650; letter-spacing: -.55px;
+  color: #1d1d1f; margin: 2px 0 0;
 }
+.step-label { color:#0071e3; font-size:10px; font-weight:700; letter-spacing:.8px; }
+.section-heading { display:flex; justify-content:space-between; margin-bottom:20px; }
+.section-heading p { margin-top:5px; color:#6e6e73; font-size:13px; }
 
 .input-section {
   background: #fff;
-  border-radius: 8px;
-  padding: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0,0,0,.06);
+  border-radius: 16px; padding: 24px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .055);
 }
 
 .input-form {
-  margin-top: 12px;
+  margin-top: 0;
 }
 
 .input-actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 18px; padding-top:18px; border-top:1px solid rgba(0,0,0,.06);
 }
 
 .output-section {
   background: #fff;
-  border-radius: 8px;
-  padding: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(0,0,0,.06);
+  border-radius: 16px; padding: 24px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .055);
   flex: 1;
   min-height: 400px;
   display: flex;
@@ -288,8 +292,8 @@ function downloadCode() {
 }
 
 .output-content {
-  background: #f8f9fa;
-  border-radius: 6px;
+  background: #f5f5f7;
+  border-radius: 12px;
   padding: 16px;
   overflow: auto;
   min-height: 250px;
@@ -297,7 +301,7 @@ function downloadCode() {
 }
 
 .code-area {
-  background: #1e1e1e;
+  background: #17171a;
   padding: 0;
 }
 
@@ -370,8 +374,22 @@ function downloadCode() {
   font-size: 13px;
   line-height: 1.6;
 }
+:deep(.el-textarea__inner), :deep(.el-input__wrapper) { border-radius:10px; box-shadow:0 0 0 1px rgba(0,0,0,.1) inset; background:#fbfbfd; }
+:deep(.el-textarea__inner:focus), :deep(.el-input__wrapper.is-focus) { box-shadow:0 0 0 2px rgba(0,113,227,.55) inset; }
+:deep(.el-tabs__item) { color:#6e6e73; font-weight:550; }
+:deep(.el-tabs__item.is-active) { color:#1d1d1f; }
+:deep(.el-tabs__active-bar) { background:#1d1d1f; }
 
 :deep(.el-form-item__label) {
   font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .input-section, .output-section { padding:18px 14px; border-radius:14px; }
+  .section-title { font-size:19px; }
+  :deep(.el-row) { display:block; }
+  :deep(.el-col-12) { max-width:100%; flex:0 0 100%; }
+  .output-header { align-items:flex-start; gap:12px; }
+  .output-actions { flex-wrap:wrap; justify-content:flex-end; }
 }
 </style>

@@ -79,7 +79,7 @@
           
           <el-tab-pane label="使用说明" name="guide">
             <div class="output-content guide-area">
-              <div v-if="guideText" class="guide-content" v-html="guideText"></div>
+              <div v-if="guideHtml" class="guide-content" v-html="guideHtml"></div>
               <el-empty v-else description="使用说明将显示在这里" :image-size="80" />
             </div>
           </el-tab-pane>
@@ -93,6 +93,10 @@
 import { ref, watch, computed } from 'vue'
 import { MagicStick, CopyDocument, Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import MarkdownIt from 'markdown-it'
+
+// 原始 HTML 会被转义，避免将模型返回的内容直接作为页面 HTML 执行。
+const markdown = new MarkdownIt({ html: false, linkify: true })
 
 const props = defineProps({
   task: {
@@ -143,6 +147,8 @@ const guideText = computed(() => {
   text = text.replace(/\n{3,}/g, '\n\n').trim()
   return text || ''
 })
+
+const guideHtml = computed(() => markdown.render(guideText.value))
 
 // Watch for task changes
 watch(() => props.task, (newTask) => {
@@ -330,12 +336,18 @@ function downloadCode() {
   color: #303133;
 }
 
+.guide-content :deep(h1),
+.guide-content :deep(h2),
 .guide-content :deep(h3) {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
-  margin: 16px 0 8px;
+  margin: 20px 0 8px;
   color: #303133;
 }
+
+.guide-content :deep(h1):first-child,
+.guide-content :deep(h2):first-child,
+.guide-content :deep(h3):first-child { margin-top: 0; }
 
 .guide-content :deep(h4) {
   font-size: 14px;
@@ -354,6 +366,18 @@ function downloadCode() {
   margin: 4px 0;
 }
 
+.guide-content :deep(p) { margin: 8px 0; }
+.guide-content :deep(strong) { color: #1d1d1f; font-weight: 650; }
+.guide-content :deep(a) { color: #0071e3; text-decoration: none; }
+.guide-content :deep(a:hover) { text-decoration: underline; }
+.guide-content :deep(blockquote) {
+  margin: 12px 0;
+  padding: 8px 12px;
+  color: #606266;
+  background: #f5f5f7;
+  border-left: 3px solid #0071e3;
+}
+
 .guide-content :deep(code) {
   background: #f0f0f0;
   padding: 2px 6px;
@@ -368,6 +392,8 @@ function downloadCode() {
   border-radius: 6px;
   overflow-x: auto;
 }
+
+.guide-content :deep(pre code) { padding: 0; background: transparent; }
 
 :deep(.el-textarea__inner) {
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;

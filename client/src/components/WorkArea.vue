@@ -1,94 +1,100 @@
 <template>
   <div class="work-area">
     <div class="work-container">
-      <!-- Input Section -->
-      <div class="input-section">
-        <div class="section-heading">
-          <div><span class="step-label">01 · SOURCE</span><h3 class="section-title">准备转换内容</h3><p>提供请求脚本，响应样本可帮助模型生成更准确的结果。</p></div>
-        </div>
-        
-        <el-form label-position="top" class="input-form">
-          <el-form-item label="原始抓包脚本 · 必填" required>
-            <el-input
-              v-model="inputForm.rawScript"
-              @input="persistInput"
-              type="textarea"
-              :rows="8"
-              placeholder="粘贴抓包获取的原始请求脚本（$task.fetch 或 $httpClient）..."
-            />
-          </el-form-item>
-          
-          <el-row :gutter="16">
-            <el-col :span="12">
-              <el-form-item label="当前账号响应体（非VIP）">
-                <div ref="originalResponseField" class="response-field">
-                  <el-input
-                    v-model="inputForm.originalResponse"
-                    @input="persistInput"
-                    type="textarea"
-                    :rows="4"
-                    placeholder="可选：当前非VIP账号的 API 响应 JSON..."
-                  />
-                </div>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item label="VIP 会员响应体">
-                <div ref="vipResponseField" class="response-field">
-                  <el-input
-                    v-model="inputForm.vipResponse"
-                    @input="persistInput"
-                    type="textarea"
-                    :rows="4"
-                    placeholder="可选：VIP会员账号的 API 响应 JSON（如果有）..."
-                  />
-                </div>
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </el-form>
-        
-        <div class="input-actions">
-          <el-button @click="clearInput">清空</el-button>
-          <el-button type="primary" :loading="isGenerating" @click="handleGenerate">
-            <el-icon v-if="!isGenerating"><MagicStick /></el-icon>
-            {{ isGenerating ? '生成中...' : '生成脚本' }}
-          </el-button>
-        </div>
-      </div>
+      <el-tabs v-model="workspaceTab" class="workspace-tabs">
+        <el-tab-pane name="source">
+          <template #label><span class="workspace-tab-label"><span>01</span>准备转换内容</span></template>
+          <div class="input-section">
+            <div class="section-heading">
+              <div><span class="step-label">01 · SOURCE</span><h3 class="section-title">准备转换内容</h3><p>提供请求脚本，响应样本可帮助模型生成更准确的结果。</p></div>
+            </div>
 
-      <!-- Output Section -->
-      <div class="output-section">
-        <div class="output-header">
-          <div><span class="step-label">02 · OUTPUT</span><h3 class="section-title">生成结果</h3></div>
-          <div class="output-actions">
-            <el-button size="small" @click="copyCode" :disabled="!scriptCode">
-              <el-icon><CopyDocument /></el-icon>
-              复制代码
-            </el-button>
-            <el-button size="small" @click="downloadCode" :disabled="!scriptCode">
-              <el-icon><Download /></el-icon>
-              下载
-            </el-button>
+            <el-form label-position="top" class="input-form">
+              <el-form-item label="原始抓包脚本 · 必填" required>
+                <el-input
+                  v-model="inputForm.rawScript"
+                  @input="persistInput"
+                  type="textarea"
+                  :rows="8"
+                  placeholder="粘贴抓包获取的原始请求脚本（$task.fetch 或 $httpClient）..."
+                />
+              </el-form-item>
+
+              <el-row :gutter="16">
+                <el-col :span="12">
+                  <el-form-item label="当前账号响应体（非VIP）">
+                    <div ref="originalResponseField" class="response-field">
+                      <el-input
+                        v-model="inputForm.originalResponse"
+                        @input="persistInput"
+                        type="textarea"
+                        :rows="4"
+                        placeholder="可选：当前非VIP账号的 API 响应 JSON..."
+                      />
+                    </div>
+                  </el-form-item>
+                </el-col>
+                <el-col :span="12">
+                  <el-form-item label="VIP 会员响应体">
+                    <div ref="vipResponseField" class="response-field">
+                      <el-input
+                        v-model="inputForm.vipResponse"
+                        @input="persistInput"
+                        type="textarea"
+                        :rows="4"
+                        placeholder="可选：VIP会员账号的 API 响应 JSON（如果有）..."
+                      />
+                    </div>
+                  </el-form-item>
+                </el-col>
+              </el-row>
+            </el-form>
+
+            <div class="input-actions">
+              <el-button @click="clearInput">清空</el-button>
+              <el-button type="primary" :loading="isGenerating" @click="handleGenerate">
+                <el-icon v-if="!isGenerating"><MagicStick /></el-icon>
+                {{ isGenerating ? '生成中...' : '生成脚本' }}
+              </el-button>
+            </div>
           </div>
-        </div>
-        
-        <el-tabs v-model="outputTab" class="output-tabs">
-          <el-tab-pane label="脚本代码" name="code">
-            <div class="output-content code-area">
-              <pre v-if="scriptCode"><code>{{ scriptCode }}</code></pre>
-              <el-empty v-else description="生成的脚本代码将显示在这里" :image-size="80" />
+        </el-tab-pane>
+
+        <el-tab-pane name="output">
+          <template #label><span class="workspace-tab-label"><span>02</span>生成结果</span></template>
+          <div class="output-section">
+            <div class="output-header">
+              <div><span class="step-label">02 · OUTPUT</span><h3 class="section-title">生成结果</h3></div>
+              <div class="output-actions">
+                <el-button size="small" @click="copyCode" :disabled="!scriptCode">
+                  <el-icon><CopyDocument /></el-icon>
+                  复制代码
+                </el-button>
+                <el-button size="small" @click="downloadCode" :disabled="!scriptCode">
+                  <el-icon><Download /></el-icon>
+                  下载
+                </el-button>
+              </div>
             </div>
-          </el-tab-pane>
-          
-          <el-tab-pane label="使用说明" name="guide">
-            <div class="output-content guide-area">
-              <div v-if="guideHtml" class="guide-content" v-html="guideHtml"></div>
-              <el-empty v-else description="使用说明将显示在这里" :image-size="80" />
-            </div>
-          </el-tab-pane>
-        </el-tabs>
-      </div>
+
+            <el-tabs v-model="outputTab" class="output-tabs">
+              <el-tab-pane label="脚本代码" name="code">
+                <div class="output-content code-area">
+                  <pre v-if="scriptCode"><code>{{ scriptCode }}</code></pre>
+                  <el-empty v-else description="生成的脚本代码将显示在这里" :image-size="80" />
+                </div>
+              </el-tab-pane>
+
+              <el-tab-pane label="使用说明" name="guide">
+                <div class="output-content guide-area">
+                  <div v-if="guideHtml" class="guide-content" v-html="guideHtml"></div>
+                  <el-empty v-else description="使用说明将显示在这里" :image-size="80" />
+                </div>
+              </el-tab-pane>
+            </el-tabs>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
     </div>
   </div>
 </template>
@@ -128,6 +134,7 @@ const inputForm = ref({
 
 // 输出标签页
 const outputTab = ref('code')
+const workspaceTab = ref('source')
 const originalResponseField = ref(null)
 const vipResponseField = ref(null)
 let responseSizeObserver
@@ -238,6 +245,8 @@ function handleGenerate() {
   // 生成前再次持久化当前输入，确保任务记录与请求内容一致
   const inputData = JSON.stringify(inputForm.value)
   emit('update-input', inputData)
+  outputTab.value = 'code'
+  workspaceTab.value = 'output'
   emit('generate', inputData)
 }
 
@@ -276,6 +285,15 @@ function downloadCode() {
   flex-direction: column;
   gap: 20px;
 }
+
+.workspace-tabs { width: 100%; }
+.workspace-tabs :deep(.el-tabs__header) { margin: 0 0 20px; }
+.workspace-tabs :deep(.el-tabs__nav-wrap::after) { background: rgba(0, 0, 0, .08); }
+.workspace-tabs :deep(.el-tabs__active-bar) { height: 2px; background: #0071e3; }
+.workspace-tabs :deep(.el-tabs__item) { height: 42px; color: #6e6e73; }
+.workspace-tabs :deep(.el-tabs__item.is-active) { color: #1d1d1f; }
+.workspace-tab-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; }
+.workspace-tab-label > span { color: #0071e3; font-size: 11px; letter-spacing: .6px; }
 
 .section-title {
   font-size: 22px; line-height: 1.25;

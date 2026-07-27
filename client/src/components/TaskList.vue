@@ -166,9 +166,9 @@ function confirmRename() {
 
 .task-list-header h3 {
   font-size: 20px; letter-spacing: -.45px;
-  font-weight: 650; color: #1d1d1f;
+  font-weight: 650; color: var(--text-primary);
 }
-.eyebrow { display:block; margin-bottom: 2px; color:#86868b; font-size:10px; font-weight:650; letter-spacing:.7px; text-transform:uppercase; }
+.eyebrow { display:block; margin-bottom: 2px; color:var(--text-muted); font-size:10px; font-weight:650; letter-spacing:.7px; text-transform:uppercase; }
 .task-list-header .el-button { width:30px; height:30px; box-shadow: 0 3px 10px rgba(0,113,227,.2); }
 
 .task-items {
@@ -189,13 +189,13 @@ function confirmRename() {
 }
 
 .task-item:hover {
-  background: rgba(0,0,0,.035);
+  background: var(--surface-hover);
 }
 
 .task-item.active {
-  background: #fff;
-  border-color: rgba(0,0,0,.06);
-  box-shadow: 0 3px 12px rgba(0,0,0,.07);
+  background: var(--surface);
+  border-color: var(--separator);
+  box-shadow: var(--elevated-shadow);
 }
 
 .task-item.archived {
@@ -208,13 +208,13 @@ function confirmRename() {
   flex: 1;
   min-width: 0;
 }
-.task-icon { flex: 0 0 auto; width: 32px; height: 32px; display:grid; place-items:center; border-radius:8px; background:#e8e8ed; color:#6e6e73; }
+.task-icon { flex: 0 0 auto; width: 32px; height: 32px; display:grid; place-items:center; border-radius:8px; background:var(--surface-subtle); color:var(--secondary); }
 .task-item.active .task-icon { color:#fff; background:#0071e3; }
 .task-text { min-width:0; display:flex; flex-direction:column; gap:3px; }
 
 .task-name {
   font-size: 14px;
-  color: #1d1d1f; font-weight: 520;
+  color: var(--text-primary); font-weight: 520;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -222,7 +222,7 @@ function confirmRename() {
 
 .task-time {
   font-size: 12px;
-  color: #86868b;
+  color: var(--text-muted);
 }
 
 .task-actions {
@@ -241,6 +241,6 @@ function confirmRename() {
 
 .archive-toggle {
   padding: 12px 16px;
-  border-top: 1px solid #e4e7ed;
+  border-top: 1px solid var(--separator);
 }
 </style>

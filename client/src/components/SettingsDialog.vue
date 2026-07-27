@@ -383,7 +383,7 @@ async function deleteTemplate(id) {
 .config-header h4 {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-regular);
 }
 
 .config-list, .template-list {
@@ -397,13 +397,13 @@ async function deleteTemplate(id) {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #f5f7fa;
+  background: var(--surface-subtle);
   border-radius: 6px;
   border: 1px solid transparent;
 }
 
 .config-item.active, .template-item.active {
-  background: #ecf5ff;
+  background: color-mix(in srgb, var(--apple-blue) 14%, var(--surface));
   border-color: #409eff;
 }
 
@@ -415,7 +415,7 @@ async function deleteTemplate(id) {
 .config-name, .template-name {
   font-size: 14px;
   font-weight: 500;
-  color: #303133;
+  color: var(--text-regular);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -423,7 +423,7 @@ async function deleteTemplate(id) {
 
 .config-details {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
@@ -433,7 +433,7 @@ async function deleteTemplate(id) {
 
 .template-preview {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-muted);
   margin-top: 4px;
   white-space: nowrap;
   overflow: hidden;

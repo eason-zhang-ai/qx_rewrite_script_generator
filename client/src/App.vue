@@ -13,6 +13,24 @@
           <span class="status-dot"></span>
           {{ activeConfig ? `当前模型 · ${activeConfig.model}` : '尚未配置模型' }}
         </div>
+        <el-dropdown trigger="click" @command="setThemePreference">
+          <el-button class="theme-button" circle :aria-label="`切换主题（当前：${themeLabel}）`">
+            <el-icon><component :is="themeIcon" /></el-icon>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="system" :class="{ 'theme-option-active': themePreference === 'system' }">
+                <el-icon><Monitor /></el-icon>跟随系统
+              </el-dropdown-item>
+              <el-dropdown-item command="light" :class="{ 'theme-option-active': themePreference === 'light' }">
+                <el-icon><Sunny /></el-icon>浅色
+              </el-dropdown-item>
+              <el-dropdown-item command="dark" :class="{ 'theme-option-active': themePreference === 'dark' }">
+                <el-icon><Moon /></el-icon>深色
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-button class="settings-button" circle aria-label="打开设置" @click="showSettings = true">
           <el-icon><Setting /></el-icon>
         </el-button>
@@ -68,8 +86,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { Setting } from '@element-plus/icons-vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { Setting, Monitor, Moon, Sunny } from '@element-plus/icons-vue'
 import TaskList from './components/TaskList.vue'
 import WorkArea from './components/WorkArea.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
@@ -90,12 +108,16 @@ const showSettings = ref(false)
 const isGenerating = ref(false)
 const output = ref('')
 const chatReply = ref('')
+const themePreference = ref(localStorage.getItem('qx_theme_preference') || 'system')
+let systemThemeQuery
 
 // Computed
 const activeTask = computed(() => {
   if (!activeTaskId.value) return null
   return tasks.value.find(t => t.id === activeTaskId.value) || null
 })
+const themeIcon = computed(() => ({ system: Monitor, light: Sunny, dark: Moon })[themePreference.value] || Monitor)
+const themeLabel = computed(() => ({ system: '跟随系统', light: '浅色', dark: '深色' })[themePreference.value] || '跟随系统')
 
 // Methods
 async function loadTasks() {
@@ -141,6 +163,19 @@ function replaceTaskInMemory(task) {
   } else {
     tasks.value.unshift(task)
   }
+}
+
+function applyTheme() {
+  const useDarkTheme = themePreference.value === 'dark' ||
+    (themePreference.value === 'system' && systemThemeQuery?.matches)
+  document.documentElement.dataset.theme = useDarkTheme ? 'dark' : 'light'
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', useDarkTheme ? '#111318' : '#f5f5f7')
+}
+
+function setThemePreference(preference) {
+  themePreference.value = preference
+  localStorage.setItem('qx_theme_preference', preference)
+  applyTheme()
 }
 
 async function createNewTask() {
@@ -269,10 +304,17 @@ async function handleChat(message) {
 
 // Initialize
 onMounted(async () => {
+  systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
+  systemThemeQuery.addEventListener('change', applyTheme)
+  applyTheme()
   initStorage() // 初始化本地存储
   await loadConfigs()
   await loadTemplates()
   await loadTasks()
+})
+
+onBeforeUnmount(() => {
+  systemThemeQuery?.removeEventListener('change', applyTheme)
 })
 </script>
 
@@ -288,6 +330,8 @@ html, body, #app {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
+body { background: var(--app-background); }
+
 :root {
   color: #1d1d1f;
   background: #f5f5f7;
@@ -296,6 +340,53 @@ html, body, #app {
   --apple-blue-hover: #0077ed;
   --separator: rgba(0, 0, 0, 0.08);
   --secondary: #6e6e73;
+  --text-primary: #1d1d1f;
+  --text-regular: #303133;
+  --text-muted: #86868b;
+  --app-background: #f5f5f7;
+  --surface: #ffffff;
+  --surface-subtle: #f5f5f7;
+  --surface-hover: rgba(0, 0, 0, .035);
+  --sidebar-background: rgba(246, 246, 248, .92);
+  --input-background: #fbfbfd;
+  --input-border: rgba(0, 0, 0, .1);
+  --code-background: #17171a;
+  --code-text: #d4d4d4;
+  --elevated-shadow: 0 8px 30px rgba(0, 0, 0, .055);
+  --el-bg-color: var(--surface);
+  --el-bg-color-overlay: var(--surface);
+  --el-fill-color-blank: var(--surface);
+  --el-fill-color-light: var(--surface-subtle);
+  --el-fill-color: var(--surface-subtle);
+  --el-text-color-primary: var(--text-primary);
+  --el-text-color-regular: var(--text-regular);
+  --el-text-color-secondary: var(--secondary);
+  --el-text-color-placeholder: var(--text-muted);
+  --el-border-color: var(--separator);
+  --el-border-color-light: var(--separator);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  color: #f5f5f7;
+  background: #111318;
+  --apple-blue: #0a84ff;
+  --apple-blue-hover: #409cff;
+  --separator: rgba(255, 255, 255, .1);
+  --secondary: #a1a1aa;
+  --text-primary: #f5f5f7;
+  --text-regular: #e4e4e7;
+  --text-muted: #a1a1aa;
+  --app-background: #111318;
+  --surface: #1a1d23;
+  --surface-subtle: #242832;
+  --surface-hover: rgba(255, 255, 255, .07);
+  --sidebar-background: rgba(24, 27, 33, .92);
+  --input-background: #20242c;
+  --input-border: rgba(255, 255, 255, .14);
+  --code-background: #101216;
+  --code-text: #e4e4e7;
+  --elevated-shadow: 0 8px 30px rgba(0, 0, 0, .25);
 }
 
 button, input, textarea { font: inherit; }
@@ -305,7 +396,7 @@ button, input, textarea { font: inherit; }
   flex-direction: column;
   height: 100%;
   min-height: 100%;
-  background: #f5f5f7;
+  background: var(--app-background);
 }
 
 .app-header {
@@ -314,7 +405,7 @@ button, input, textarea { font: inherit; }
   align-items: center;
   height: 72px;
   padding: 0 24px;
-  background: rgba(255, 255, 255, 0.78);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
   border-bottom: 1px solid var(--separator);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
@@ -346,6 +437,7 @@ button, input, textarea { font: inherit; }
   line-height: 1.2;
   font-weight: 650;
   letter-spacing: -.35px;
+  color: var(--text-primary);
 }
 
 .subtitle {
@@ -364,8 +456,9 @@ button, input, textarea { font: inherit; }
 }
 .connection-pill.unconfigured { background: rgba(255,149,0,.1); color: #b25000; }
 .status-dot, .footer-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.settings-button { border-color: var(--separator) !important; background: rgba(255,255,255,.65) !important; }
-.settings-button:hover { color: var(--apple-blue) !important; background: #fff !important; }
+.settings-button, .theme-button { border-color: var(--separator) !important; background: color-mix(in srgb, var(--surface) 82%, transparent) !important; }
+.settings-button:hover, .theme-button:hover { color: var(--apple-blue) !important; background: var(--surface) !important; }
+.theme-option-active { color: var(--apple-blue) !important; font-weight: 650; }
 
 .app-main {
   display: flex;
@@ -375,7 +468,7 @@ button, input, textarea { font: inherit; }
 
 .task-panel {
   width: 292px;
-  background: rgba(246, 246, 248, .92);
+  background: var(--sidebar-background);
   border-right: 1px solid var(--separator);
   overflow-y: auto;
 }
@@ -389,7 +482,7 @@ button, input, textarea { font: inherit; }
 .app-footer {
   min-height: 34px; padding: 0 24px;
   display: flex; align-items: center; gap: 18px;
-  background: rgba(255,255,255,.72); border-top: 1px solid var(--separator);
+  background: color-mix(in srgb, var(--surface) 74%, transparent); border-top: 1px solid var(--separator);
   font-size: 11px; color: var(--secondary);
 }
 .app-footer > span { display: flex; align-items: center; gap: 6px; }
@@ -397,7 +490,7 @@ button, input, textarea { font: inherit; }
 
 .el-button--primary { --el-button-bg-color: var(--apple-blue); --el-button-border-color: var(--apple-blue); --el-button-hover-bg-color: var(--apple-blue-hover); --el-button-hover-border-color: var(--apple-blue-hover); }
 .el-button { border-radius: 9px; font-weight: 550; }
-.el-dialog { border-radius: 18px !important; box-shadow: 0 24px 80px rgba(0,0,0,.18) !important; }
+.el-dialog { border-radius: 18px !important; box-shadow: 0 24px 80px rgba(0,0,0,.28) !important; }
 
 @media (max-width: 760px) {
   .subtitle, .connection-pill, .app-footer { display: none; }

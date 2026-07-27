@@ -341,18 +341,18 @@ function downloadCode() {
 
 .workspace-tabs { width: 100%; }
 .workspace-tabs :deep(.el-tabs__header) { margin: 0 0 20px; }
-.workspace-tabs :deep(.el-tabs__nav-wrap::after) { background: rgba(0, 0, 0, .08); }
+.workspace-tabs :deep(.el-tabs__nav-wrap::after) { background: var(--separator); }
 .workspace-tabs :deep(.el-tabs__active-bar) { height: 2px; background: #0071e3; }
-.workspace-tabs :deep(.el-tabs__item) { height: 42px; color: #6e6e73; }
-.workspace-tabs :deep(.el-tabs__item.is-active) { color: #1d1d1f; }
+.workspace-tabs :deep(.el-tabs__item) { height: 42px; color: var(--secondary); }
+.workspace-tabs :deep(.el-tabs__item.is-active) { color: var(--text-primary); }
 .workspace-tab-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; }
 .workspace-tab-label > span { color: #0071e3; font-size: 11px; letter-spacing: .6px; }
 
 .input-section {
-  background: #fff;
-  border: 1px solid rgba(0,0,0,.06);
+  background: var(--surface);
+  border: 1px solid var(--separator);
   border-radius: 16px; padding: 24px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, .055);
+  box-shadow: var(--elevated-shadow);
 }
 
 .input-form {
@@ -364,15 +364,15 @@ function downloadCode() {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  margin-top: 18px; padding-top:18px; border-top:1px solid rgba(0,0,0,.06);
+  margin-top: 18px; padding-top:18px; border-top:1px solid var(--separator);
 }
 
 .output-section {
   position: relative;
-  background: #fff;
-  border: 1px solid rgba(0,0,0,.06);
+  background: var(--surface);
+  border: 1px solid var(--separator);
   border-radius: 16px; padding: 24px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, .055);
+  box-shadow: var(--elevated-shadow);
   flex: 1;
   min-height: 400px;
   display: flex;
@@ -395,7 +395,7 @@ function downloadCode() {
 }
 
 .output-content {
-  background: #f5f5f7;
+  background: var(--surface-subtle);
   border-radius: 12px;
   padding: 16px;
   overflow: auto;
@@ -405,7 +405,7 @@ function downloadCode() {
 
 .code-area {
   position: relative;
-  background: #17171a;
+  background: var(--code-background);
   padding: 0;
 }
 
@@ -422,17 +422,17 @@ function downloadCode() {
 }
 
 .code-area code {
-  color: #d4d4d4;
+  color: var(--code-text);
 }
 
 .guide-area {
-  background: #fff;
+  background: var(--surface);
 }
 
 .guide-content {
   font-size: 14px;
   line-height: 1.8;
-  color: #303133;
+  color: var(--text-regular);
 }
 
 .guide-content :deep(h1),
@@ -441,7 +441,7 @@ function downloadCode() {
   font-size: 18px;
   font-weight: 600;
   margin: 20px 0 8px;
-  color: #303133;
+  color: var(--text-regular);
 }
 
 .guide-content :deep(h1):first-child,
@@ -452,7 +452,7 @@ function downloadCode() {
   font-size: 14px;
   font-weight: 600;
   margin: 12px 0 6px;
-  color: #606266;
+  color: var(--secondary);
 }
 
 .guide-content :deep(ul),
@@ -466,19 +466,19 @@ function downloadCode() {
 }
 
 .guide-content :deep(p) { margin: 8px 0; }
-.guide-content :deep(strong) { color: #1d1d1f; font-weight: 650; }
+.guide-content :deep(strong) { color: var(--text-primary); font-weight: 650; }
 .guide-content :deep(a) { color: #0071e3; text-decoration: none; }
 .guide-content :deep(a:hover) { text-decoration: underline; }
 .guide-content :deep(blockquote) {
   margin: 12px 0;
   padding: 8px 12px;
-  color: #606266;
-  background: #f5f5f7;
+  color: var(--secondary);
+  background: var(--surface-subtle);
   border-left: 3px solid #0071e3;
 }
 
 .guide-content :deep(code) {
-  background: #f0f0f0;
+  background: var(--surface-subtle);
   padding: 2px 6px;
   border-radius: 4px;
   font-family: 'Monaco', 'Menlo', monospace;
@@ -486,7 +486,7 @@ function downloadCode() {
 }
 
 .guide-content :deep(pre) {
-  background: #f5f5f5;
+  background: var(--surface-subtle);
   padding: 12px;
   border-radius: 6px;
   overflow-x: auto;
@@ -497,11 +497,11 @@ function downloadCode() {
 .chat-panel {
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid rgba(0, 0, 0, .08);
+  border-top: 1px solid var(--separator);
 }
 
-.chat-heading h3 { margin: 0; color: #1d1d1f; font-size: 15px; font-weight: 650; }
-.chat-heading p { margin: 4px 0 12px; color: #6e6e73; font-size: 12px; }
+.chat-heading h3 { margin: 0; color: var(--text-primary); font-size: 15px; font-weight: 650; }
+.chat-heading p { margin: 4px 0 12px; color: var(--secondary); font-size: 12px; }
 .chat-history {
   display: flex;
   flex-direction: column;
@@ -512,20 +512,20 @@ function downloadCode() {
 }
 .chat-empty {
   padding: 16px;
-  color: #86868b;
+  color: var(--text-muted);
   font-size: 13px;
   text-align: center;
-  background: #f5f5f7;
+  background: var(--surface-subtle);
   border-radius: 10px;
 }
 .chat-message {
   max-width: 88%;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #f5f5f7;
+  background: var(--surface-subtle);
 }
 .chat-message.user { align-self: flex-end; color: #fff; background: #0071e3; }
-.chat-message.assistant { align-self: flex-start; border: 1px solid rgba(0, 0, 0, .06); background: #fff; }
+.chat-message.assistant { align-self: flex-start; border: 1px solid var(--separator); background: var(--surface); }
 .chat-message-role { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 650; opacity: .72; }
 .chat-message-content { font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
 .chat-message-content :deep(p) { margin: 0 0 7px; }
@@ -535,7 +535,7 @@ function downloadCode() {
 .chat-message-content :deep(pre) { margin: 7px 0 0; padding: 9px; overflow-x: auto; border-radius: 6px; background: rgba(0, 0, 0, .08); }
 .chat-message-content :deep(code) { font-family: 'Monaco', 'Menlo', monospace; font-size: 12px; }
 .chat-message.user .chat-message-content :deep(a) { color: #fff; text-decoration: underline; }
-.chat-typing { color: #86868b; font-size: 13px; }
+.chat-typing { color: var(--text-muted); font-size: 13px; }
 .chat-composer { display: flex; align-items: flex-end; gap: 10px; margin-top: 12px; }
 .chat-composer :deep(.el-textarea__inner) { resize: none; }
 .chat-composer .el-button { flex: 0 0 auto; }
@@ -546,11 +546,11 @@ function downloadCode() {
   line-height: 1.6;
   resize: vertical;
 }
-:deep(.el-textarea__inner), :deep(.el-input__wrapper) { border-radius:10px; box-shadow:0 0 0 1px rgba(0,0,0,.1) inset; background:#fbfbfd; }
+:deep(.el-textarea__inner), :deep(.el-input__wrapper) { border-radius:10px; box-shadow:0 0 0 1px var(--input-border) inset; background:var(--input-background); }
 :deep(.el-textarea__inner:focus), :deep(.el-input__wrapper.is-focus) { box-shadow:0 0 0 2px rgba(0,113,227,.55) inset; }
-:deep(.el-tabs__item) { color:#6e6e73; font-weight:550; }
-:deep(.el-tabs__item.is-active) { color:#1d1d1f; }
-:deep(.el-tabs__active-bar) { background:#1d1d1f; }
+:deep(.el-tabs__item) { color:var(--secondary); font-weight:550; }
+:deep(.el-tabs__item.is-active) { color:var(--text-primary); }
+:deep(.el-tabs__active-bar) { background:var(--text-primary); }
 
 :deep(.el-form-item__label) {
   font-weight: 500;

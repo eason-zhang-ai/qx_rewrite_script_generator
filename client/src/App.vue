@@ -9,9 +9,9 @@
         </div>
       </div>
       <div class="header-right">
-        <div :class="['connection-pill', { offline: !activeConfig }]">
+        <div :class="['connection-pill', { unconfigured: !activeConfig }]">
           <span class="status-dot"></span>
-          {{ activeConfig ? activeConfig.model : '尚未配置模型' }}
+          {{ activeConfig ? `当前模型 · ${activeConfig.model}` : '尚未配置模型' }}
         </div>
         <el-button class="settings-button" circle aria-label="打开设置" @click="showSettings = true">
           <el-icon><Setting /></el-icon>
@@ -47,9 +47,9 @@
     </main>
 
     <footer class="app-footer">
-      <span><span class="footer-dot"></span>{{ activeConfig ? `${activeConfig.name} 已连接` : 'API 待配置' }}</span>
+      <span><span class="footer-dot"></span>{{ activeConfig ? `当前配置 · ${activeConfig.name}` : 'API 待配置' }}</span>
       <span v-if="activeTemplate">模板 · {{ activeTemplate.name }}</span>
-      <span class="privacy-note">数据仅保存在此设备</span>
+      <span class="privacy-note">本地项目与配置保存在此设备；生成内容将发送至所选 API</span>
     </footer>
 
     <!-- Settings Dialog -->
@@ -310,10 +310,10 @@ button, input, textarea { font: inherit; }
 .connection-pill {
   display: flex; align-items: center; gap: 7px;
   height: 30px; padding: 0 11px;
-  border-radius: 999px; background: rgba(52,199,89,.1);
-  color: #248a3d; font-size: 12px; font-weight: 550;
+  border-radius: 999px; background: rgba(0,113,227,.1);
+  color: #0062cc; font-size: 12px; font-weight: 550;
 }
-.connection-pill.offline { background: rgba(255,149,0,.1); color: #b25000; }
+.connection-pill.unconfigured { background: rgba(255,149,0,.1); color: #b25000; }
 .status-dot, .footer-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .settings-button { border-color: var(--separator) !important; background: rgba(255,255,255,.65) !important; }
 .settings-button:hover { color: var(--apple-blue) !important; background: #fff !important; }

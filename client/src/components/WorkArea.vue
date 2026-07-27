@@ -412,7 +412,7 @@ function downloadCode() {
 .code-actions { position: absolute; top: 12px; right: 12px; z-index: 1; display: flex; gap: 8px; }
 .code-area pre {
   margin: 0;
-  padding: 58px 16px 16px;
+  padding: 16px;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   font-size: 13px;
   line-height: 1.6;

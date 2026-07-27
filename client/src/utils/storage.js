@@ -7,7 +7,38 @@ const STORAGE_KEYS = {
   ACTIVE_CONFIG: 'qx_active_config',
   PROMPT_TEMPLATES: 'qx_prompt_templates',
   ACTIVE_TEMPLATE: 'qx_active_template',
+  DEFAULT_TEMPLATE_VERSION: 'qx_default_template_version',
   TASKS: 'qx_tasks'
+}
+
+const DEFAULT_TEMPLATE_VERSION = 2
+
+// 仅用于识别 v1 内置模板。字段必须完全一致，避免覆盖用户编辑过的模板。
+const LEGACY_DEFAULT_TEMPLATE = {
+  id: 1,
+  name: '默认模板',
+  system_prompt: `# 角色
+你是一位精通 iOS 逆向分析和 Quantumult X 脚本开发的高级工程师。
+
+# 任务
+请将我提供的"抓包生成的原始请求脚本"转化为"Quantumult X Rewrite 响应修改脚本"，用于实现 App 的 VIP/会员功能解锁。
+
+# 处理要求
+1. 脚本转换：移除原有的 $task.fetch 主动请求逻辑，改为使用 QX 内置的 $response 对象进行拦截修改，并通过 $done({body: JSON.stringify(obj)}) 返回。
+2. 字段修改逻辑：
+   - 如果我提供了【真实会员响应体】，请精准对比两个 JSON 的差异，将非 VIP 响应体中的差异字段全部修改为 VIP 的值。
+   - 如果我提供的是"无"，请根据常见 App 的鉴权逻辑和原始响应体中的字段语义（如 vip, isPro, subscriptionStatus, expireTime, level 等）进行合理推断和修改，并加上清晰的注释说明。
+3. 容错处理：必须包含 try...catch，解析失败时打印错误日志并执行 $done({}) 放行，防止 App 白屏或功能异常。
+4. 日志输出：修改成功后，使用 console.log 打印核心修改的字段，方便我在 QX 日志中确认脚本是否生效。
+5. 配置输出：在脚本顶部以注释的形式，输出对应的 QX [rewrite_local] 正则匹配规则和 [mitm] hostname 配置。`,
+  user_prompt: `1. 原始抓包脚本：
+{{rawScript}}
+
+2. 当前账号（非VIP）的原始响应体：
+{{originalResponse}}
+
+3. 真实会员账号的响应体（如果有，这是关键！如果没有请填"无"）：
+{{vipResponse}}`
 }
 
 // 默认提示词模板
@@ -21,8 +52,8 @@ const DEFAULT_TEMPLATE = {
 将“原始请求脚本”整理为 Quantumult X 的响应重写脚本，用于验证 UI 状态、接口兼容性和异常处理。只处理用户明确给出的响应样本与字段，不猜测或伪造账号权限、支付状态、订阅凭证、签名或服务端授权。
 
 # 处理步骤
-1. 先检查输入是否包含可用的 URL、原始响应和期望响应。缺失关键信息时，列出需要补充的内容，不要自行猜测。
-2. 仅当用户提供了期望响应样本时，对比两份 JSON，并仅修改与测试目标直接相关的字段；保留其他字段和数据类型。
+1. 原始请求脚本是必填项；原始响应和期望响应均为可选项。缺少可选响应时仍可生成不修改字段的安全脚本骨架，不要自行猜测字段值或权限状态。
+2. 仅当用户同时提供原始响应和期望响应时，对比两份 JSON，并仅修改与测试目标直接相关的字段；保留其他字段和数据类型。
 3. 移除 $task.fetch 主动请求逻辑，改用 $response.body 读取响应，并通过 $done({ body: JSON.stringify(obj) }) 返回。
 4. 使用 try...catch 包裹 JSON 解析和修改；失败时记录简洁错误并执行 $done({}) 原样放行。
 5. 只记录字段名和处理结果，不输出 token、cookie、账号标识或完整响应体。
@@ -50,13 +81,41 @@ const DEFAULT_TEMPLATE = {
   updated_at: new Date().toISOString()
 }
 
+function isLegacyDefaultTemplate(template) {
+  return template.id === LEGACY_DEFAULT_TEMPLATE.id &&
+    template.name === LEGACY_DEFAULT_TEMPLATE.name &&
+    template.system_prompt === LEGACY_DEFAULT_TEMPLATE.system_prompt &&
+    template.user_prompt === LEGACY_DEFAULT_TEMPLATE.user_prompt
+}
+
+function migrateDefaultTemplate(templates) {
+  const storedVersion = Number(localStorage.getItem(STORAGE_KEYS.DEFAULT_TEMPLATE_VERSION) || 0)
+  if (storedVersion >= DEFAULT_TEMPLATE_VERSION) return
+
+  const legacyIndex = templates.findIndex(isLegacyDefaultTemplate)
+  if (legacyIndex !== -1) {
+    const legacyTemplate = templates[legacyIndex]
+    templates[legacyIndex] = {
+      ...DEFAULT_TEMPLATE,
+      id: legacyTemplate.id,
+      is_active: legacyTemplate.is_active,
+      created_at: legacyTemplate.created_at,
+      updated_at: new Date().toISOString()
+    }
+    localStorage.setItem(STORAGE_KEYS.PROMPT_TEMPLATES, JSON.stringify(templates))
+  }
+
+  localStorage.setItem(STORAGE_KEYS.DEFAULT_TEMPLATE_VERSION, String(DEFAULT_TEMPLATE_VERSION))
+}
+
 // 初始化默认数据
 function initDefaultData() {
   // 初始化提示词模板
   const templates = getPromptTemplates()
   if (templates.length === 0) {
-    savePromptTemplate(DEFAULT_TEMPLATE)
+    savePromptTemplate({ ...DEFAULT_TEMPLATE })
   }
+  migrateDefaultTemplate(getPromptTemplates())
 }
 
 // ========== API 配置 ==========

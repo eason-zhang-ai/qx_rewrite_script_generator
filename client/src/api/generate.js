@@ -137,7 +137,6 @@ export async function continueConversation(taskId, userMessage, onStart, onChunk
       ...streamingTask,
       conversation_messages: [...streamingTask.conversation_messages, assistantMessage],
       chat_history: [...streamingTask.chat_history, assistantMessage],
-      output_script: fullOutput,
       status: 'completed'
     })
     onComplete(completedTask)
@@ -148,7 +147,6 @@ export async function continueConversation(taskId, userMessage, onStart, onChunk
       ...streamingTask,
       conversation_messages: [...streamingTask.conversation_messages, ...partialMessage],
       chat_history: [...streamingTask.chat_history, ...partialMessage],
-      output_script: fullOutput,
       status: interrupted ? 'interrupted' : 'failed',
       error_message: interrupted ? '已停止生成' : err.message
     })

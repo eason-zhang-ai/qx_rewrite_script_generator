@@ -290,7 +290,6 @@ async function handleChat(message) {
   }
 
   isGenerating.value = true
-  output.value = ''
   chatReply.value = ''
   const controller = new AbortController()
   activeRequestController = controller
@@ -300,21 +299,17 @@ async function handleChat(message) {
       replaceTaskInMemory(task)
     }, (chunk) => {
       if (activeTaskId.value === taskId) {
-        output.value += chunk
         chatReply.value += chunk
       }
     }, (task) => {
       replaceTaskInMemory(task)
-      if (activeTaskId.value === taskId) {
-        output.value = task.output_script
-      }
       chatReply.value = ''
     }, controller.signal)
   } catch (err) {
     if (isAbortedRequest(err)) {
       ElMessage.info('已停止生成')
     } else if (activeTaskId.value === taskId) {
-      output.value = `错误: ${err.message}`
+      ElMessage.error(`调整失败: ${err.message}`)
     }
   } finally {
     if (activeRequestController === controller) activeRequestController = null

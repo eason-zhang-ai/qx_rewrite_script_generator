@@ -40,7 +40,9 @@
           :task="activeTask"
           :is-generating="isGenerating"
           :output="output"
+          :chat-reply="chatReply"
           @generate="handleGenerate"
+          @chat="handleChat"
           @update-input="updateInput"
         />
       </section>
@@ -74,7 +76,7 @@ import SettingsDialog from './components/SettingsDialog.vue'
 import { getApiConfigs, getActiveConfig } from './api/api-config'
 import { getPromptTemplates, getActiveTemplate } from './api/prompt-template'
 import { getTasks, createTask, updateTask, deleteTask as deleteTaskApi, renameTask as renameTaskApi, archiveTask as archiveTaskApi } from './api/tasks'
-import { generateScript } from './api/generate'
+import { generateScript, continueConversation } from './api/generate'
 import { initStorage } from './utils/storage'
 
 // State
@@ -87,6 +89,7 @@ const activeTemplate = ref(null)
 const showSettings = ref(false)
 const isGenerating = ref(false)
 const output = ref('')
+const chatReply = ref('')
 
 // Computed
 const activeTask = computed(() => {
@@ -128,6 +131,16 @@ async function loadTemplates() {
 function selectTask(id) {
   activeTaskId.value = id
   output.value = activeTask.value?.output_script || ''
+  chatReply.value = ''
+}
+
+function replaceTaskInMemory(task) {
+  const index = tasks.value.findIndex(item => item.id === task.id)
+  if (index !== -1) {
+    tasks.value[index] = task
+  } else {
+    tasks.value.unshift(task)
+  }
 }
 
 async function createNewTask() {
@@ -214,6 +227,42 @@ async function handleGenerate(inputData) {
     })
   } catch (err) {
     output.value = `错误: ${err.message}`
+    isGenerating.value = false
+  }
+}
+
+async function handleChat(message) {
+  const taskId = activeTaskId.value
+  if (!taskId) {
+    alert('请先创建或选择一个项目')
+    return
+  }
+
+  isGenerating.value = true
+  output.value = ''
+  chatReply.value = ''
+
+  try {
+    await continueConversation(taskId, message, (task) => {
+      replaceTaskInMemory(task)
+    }, (chunk) => {
+      if (activeTaskId.value === taskId) {
+        output.value += chunk
+        chatReply.value += chunk
+      }
+    }, (task) => {
+      replaceTaskInMemory(task)
+      if (activeTaskId.value === taskId) {
+        output.value = task.output_script
+      }
+      chatReply.value = ''
+      isGenerating.value = false
+    })
+  } catch (err) {
+    if (activeTaskId.value === taskId) {
+      output.value = `错误: ${err.message}`
+    }
+    chatReply.value = ''
     isGenerating.value = false
   }
 }

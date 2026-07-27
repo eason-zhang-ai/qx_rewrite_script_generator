@@ -3,30 +3,33 @@
  */
 
 /**
- * 流式调用 LLM API
- * @param {Object} config - API 配置 { base_url, api_key, model }
- * @param {Object} template - 提示词模板 { system_prompt, user_prompt }
- * @param {Object} userInput - 用户输入 { rawScript, originalResponse, vipResponse }
- * @param {function} onChunk - 流式输出回调
+ * 根据模板和输入构建首轮会话消息。
  */
-export async function callLLMStream(config, template, userInput, onChunk) {
-  const { base_url, api_key, model } = config
-  
-  // 清理 base_url
-  let cleanBaseUrl = base_url.replace(/\/$/, '')
-  cleanBaseUrl = cleanBaseUrl.replace(/\/v1\/?$/, '')
-  
-  // 构建消息
+export function buildConversationMessages(template, userInput) {
   const systemPrompt = template.system_prompt
   const userPrompt = template.user_prompt
     .replace(/\{\{rawScript\}\}/g, userInput.rawScript || '无')
     .replace(/\{\{originalResponse\}\}/g, userInput.originalResponse || '无')
     .replace(/\{\{vipResponse\}\}/g, userInput.vipResponse || '无')
 
-  const messages = [
+  return [
     { role: 'system', content: systemPrompt },
     { role: 'user', content: userPrompt }
   ]
+}
+
+/**
+ * 使用已有会话消息流式调用 LLM API。
+ * @param {Object} config - API 配置 { base_url, api_key, model }
+ * @param {Array} messages - OpenAI 兼容的会话消息
+ * @param {function} onChunk - 流式输出回调
+ */
+export async function callLLMStreamWithMessages(config, messages, onChunk) {
+  const { base_url, api_key, model } = config
+
+  // 清理 base_url
+  let cleanBaseUrl = base_url.replace(/\/$/, '')
+  cleanBaseUrl = cleanBaseUrl.replace(/\/v1\/?$/, '')
 
   const response = await fetch(`${cleanBaseUrl}/v1/chat/completions`, {
     method: 'POST',
@@ -81,14 +84,25 @@ export async function callLLMStream(config, template, userInput, onChunk) {
 }
 
 /**
+ * 流式调用 LLM API
+ * @param {Object} config - API 配置 { base_url, api_key, model }
+ * @param {Object} template - 提示词模板 { system_prompt, user_prompt }
+ * @param {Object} userInput - 用户输入 { rawScript, originalResponse, vipResponse }
+ * @param {function} onChunk - 流式输出回调
+ */
+export async function callLLMStream(config, template, userInput, onChunk) {
+  return callLLMStreamWithMessages(config, buildConversationMessages(template, userInput), onChunk)
+}
+
+/**
  * 非流式调用 LLM API
  */
 export async function callLLM(config, template, userInput) {
   const { base_url, api_key, model } = config
-  
+
   let cleanBaseUrl = base_url.replace(/\/$/, '')
   cleanBaseUrl = cleanBaseUrl.replace(/\/v1\/?$/, '')
-  
+
   const systemPrompt = template.system_prompt
   const userPrompt = template.user_prompt
     .replace(/\{\{rawScript\}\}/g, userInput.rawScript || '无')
@@ -127,7 +141,7 @@ export async function callLLM(config, template, userInput) {
  */
 export async function testApiConnection(config) {
   const { base_url, api_key } = config
-  
+
   let cleanBaseUrl = base_url.replace(/\/$/, '')
   cleanBaseUrl = cleanBaseUrl.replace(/\/v1\/?$/, '')
 

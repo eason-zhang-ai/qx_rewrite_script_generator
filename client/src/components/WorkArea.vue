@@ -3,12 +3,8 @@
     <div class="work-container">
       <el-tabs v-model="workspaceTab" class="workspace-tabs">
         <el-tab-pane name="source">
-          <template #label><span class="workspace-tab-label"><span>01</span>准备转换内容</span></template>
+          <template #label><span class="workspace-tab-label"><span>01</span>分析内容</span></template>
           <div class="input-section">
-            <div class="section-heading">
-              <div><span class="step-label">01 · SOURCE</span><h3 class="section-title">准备转换内容</h3><p>提供请求脚本，响应样本可帮助模型生成更准确的结果。</p></div>
-            </div>
-
             <el-form label-position="top" class="input-form">
               <el-form-item label="原始抓包脚本 · 必填" required>
                 <el-input
@@ -64,7 +60,6 @@
           <template #label><span class="workspace-tab-label"><span>02</span>生成结果</span></template>
           <div class="output-section">
             <div class="output-header">
-              <div><span class="step-label">02 · OUTPUT</span><h3 class="section-title">生成结果</h3></div>
               <div class="output-actions">
                 <el-button size="small" @click="copyCode" :disabled="!scriptCode">
                   <el-icon><CopyDocument /></el-icon>
@@ -92,6 +87,49 @@
                 </div>
               </el-tab-pane>
             </el-tabs>
+
+            <section class="chat-panel" aria-label="调整生成结果">
+              <div class="chat-heading">
+                <div>
+                  <h3>继续调整</h3>
+                  <p>在同一模型会话中描述修改要求，模型会保留原始材料与此前输出。</p>
+                </div>
+              </div>
+
+              <div class="chat-history">
+                <div v-if="chatMessages.length === 0 && !isGenerating" class="chat-empty">
+                  生成结果后，可在这里继续让模型调整脚本或使用说明。
+                </div>
+                <article
+                  v-for="(message, index) in chatMessages"
+                  :key="`${message.role}-${index}`"
+                  :class="['chat-message', message.role]"
+                >
+                  <span class="chat-message-role">{{ message.role === 'user' ? '你' : '模型' }}</span>
+                  <div class="chat-message-content" v-html="renderMarkdown(message.content)"></div>
+                </article>
+                <article v-if="isGenerating && (chatMessages.length > 0 || chatReply)" class="chat-message assistant">
+                  <span class="chat-message-role">模型</span>
+                  <div v-if="chatReply" class="chat-message-content" v-html="renderMarkdown(chatReply)"></div>
+                  <div v-else class="chat-typing">正在生成调整结果…</div>
+                </article>
+              </div>
+
+              <div class="chat-composer">
+                <el-input
+                  v-model="chatInput"
+                  type="textarea"
+                  :autosize="{ minRows: 2, maxRows: 4 }"
+                  :disabled="!task || isGenerating"
+                  placeholder="例如：保留现有结构，只调整错误处理逻辑…"
+                  aria-label="输入调整要求"
+                  @keydown.enter.exact.prevent="sendChat"
+                />
+                <el-button type="primary" :loading="isGenerating" :disabled="!task || !chatInput.trim()" @click="sendChat">
+                  发送
+                </el-button>
+              </div>
+            </section>
           </div>
         </el-tab-pane>
       </el-tabs>
@@ -120,10 +158,14 @@ const props = defineProps({
   output: {
     type: String,
     default: ''
+  },
+  chatReply: {
+    type: String,
+    default: ''
   }
 })
 
-const emit = defineEmits(['generate', 'update-input'])
+const emit = defineEmits(['generate', 'chat', 'update-input'])
 
 // 输入表单
 const inputForm = ref({
@@ -135,6 +177,7 @@ const inputForm = ref({
 // 输出标签页
 const outputTab = ref('code')
 const workspaceTab = ref('source')
+const chatInput = ref('')
 const originalResponseField = ref(null)
 const vipResponseField = ref(null)
 let responseSizeObserver
@@ -165,6 +208,11 @@ const guideText = computed(() => {
 })
 
 const guideHtml = computed(() => markdown.render(guideText.value))
+const chatMessages = computed(() => props.task?.chat_history || [])
+
+function renderMarkdown(content) {
+  return markdown.render(content || '')
+}
 
 function syncResponseScroll(source, target) {
   if (target.scrollTop !== source.scrollTop) target.scrollTop = source.scrollTop
@@ -204,6 +252,7 @@ onBeforeUnmount(() => {
 
 // Watch for task changes
 watch(() => props.task, (newTask) => {
+  chatInput.value = ''
   inputForm.value = {
     rawScript: '',
     originalResponse: '',
@@ -248,6 +297,13 @@ function handleGenerate() {
   outputTab.value = 'code'
   workspaceTab.value = 'output'
   emit('generate', inputData)
+}
+
+function sendChat() {
+  const message = chatInput.value.trim()
+  if (!message || props.isGenerating || !props.task) return
+  chatInput.value = ''
+  emit('chat', message)
 }
 
 async function copyCode() {
@@ -295,15 +351,6 @@ function downloadCode() {
 .workspace-tab-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; }
 .workspace-tab-label > span { color: #0071e3; font-size: 11px; letter-spacing: .6px; }
 
-.section-title {
-  font-size: 22px; line-height: 1.25;
-  font-weight: 650; letter-spacing: -.55px;
-  color: #1d1d1f; margin: 2px 0 0;
-}
-.step-label { color:#0071e3; font-size:10px; font-weight:700; letter-spacing:.8px; }
-.section-heading { display:flex; justify-content:space-between; margin-bottom:20px; }
-.section-heading p { margin-top:5px; color:#6e6e73; font-size:13px; }
-
 .input-section {
   background: #fff;
   border: 1px solid rgba(0,0,0,.06);
@@ -336,7 +383,7 @@ function downloadCode() {
 
 .output-header {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   margin-bottom: 12px;
 }
@@ -459,6 +506,52 @@ function downloadCode() {
 
 .guide-content :deep(pre code) { padding: 0; background: transparent; }
 
+.chat-panel {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(0, 0, 0, .08);
+}
+
+.chat-heading h3 { margin: 0; color: #1d1d1f; font-size: 15px; font-weight: 650; }
+.chat-heading p { margin: 4px 0 12px; color: #6e6e73; font-size: 12px; }
+.chat-history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 280px;
+  padding: 2px 2px 2px 0;
+  overflow-y: auto;
+}
+.chat-empty {
+  padding: 16px;
+  color: #86868b;
+  font-size: 13px;
+  text-align: center;
+  background: #f5f5f7;
+  border-radius: 10px;
+}
+.chat-message {
+  max-width: 88%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f5f5f7;
+}
+.chat-message.user { align-self: flex-end; color: #fff; background: #0071e3; }
+.chat-message.assistant { align-self: flex-start; border: 1px solid rgba(0, 0, 0, .06); background: #fff; }
+.chat-message-role { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 650; opacity: .72; }
+.chat-message-content { font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+.chat-message-content :deep(p) { margin: 0 0 7px; }
+.chat-message-content :deep(p:last-child) { margin-bottom: 0; }
+.chat-message-content :deep(ul),
+.chat-message-content :deep(ol) { margin: 6px 0; padding-left: 18px; }
+.chat-message-content :deep(pre) { margin: 7px 0 0; padding: 9px; overflow-x: auto; border-radius: 6px; background: rgba(0, 0, 0, .08); }
+.chat-message-content :deep(code) { font-family: 'Monaco', 'Menlo', monospace; font-size: 12px; }
+.chat-message.user .chat-message-content :deep(a) { color: #fff; text-decoration: underline; }
+.chat-typing { color: #86868b; font-size: 13px; }
+.chat-composer { display: flex; align-items: flex-end; gap: 10px; margin-top: 12px; }
+.chat-composer :deep(.el-textarea__inner) { resize: none; }
+.chat-composer .el-button { flex: 0 0 auto; }
+
 :deep(.el-textarea__inner) {
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   font-size: 13px;
@@ -477,10 +570,10 @@ function downloadCode() {
 
 @media (max-width: 760px) {
   .input-section, .output-section { padding:18px 14px; border-radius:14px; }
-  .section-title { font-size:19px; }
   :deep(.el-row) { display:block; }
   :deep(.el-col-12) { max-width:100%; flex:0 0 100%; }
   .output-header { align-items:flex-start; gap:12px; }
   .output-actions { flex-wrap:wrap; justify-content:flex-end; }
+  .chat-message { max-width: 96%; }
 }
 </style>

@@ -46,10 +46,11 @@ export async function generateScript(inputData, taskId, onChunk, onComplete) {
   })
 
   let fullOutput = ''
+  const conversationMessages = llm.buildConversationMessages(template, userInput)
 
   try {
     // 流式调用 LLM
-    await llm.callLLMStream(config, template, userInput, (chunk) => {
+    await llm.callLLMStreamWithMessages(config, conversationMessages, (chunk) => {
       fullOutput += chunk
       onChunk(chunk)
     })
@@ -58,7 +59,9 @@ export async function generateScript(inputData, taskId, onChunk, onComplete) {
     storage.saveTask({
       ...task,
       output_script: fullOutput,
-      status: 'completed'
+      status: 'completed',
+      conversation_messages: [...conversationMessages, { role: 'assistant', content: fullOutput }],
+      chat_history: []
     })
 
     onComplete(task.id)
@@ -66,6 +69,75 @@ export async function generateScript(inputData, taskId, onChunk, onComplete) {
     // 更新任务为失败
     storage.saveTask({
       ...task,
+      status: 'failed',
+      error_message: err.message
+    })
+    throw err
+  }
+}
+
+function parseInputData(inputData) {
+  try {
+    return JSON.parse(inputData)
+  } catch (e) {
+    return { rawScript: inputData, originalResponse: '', vipResponse: '' }
+  }
+}
+
+function getConversationMessages(task) {
+  if (Array.isArray(task.conversation_messages) && task.conversation_messages.length > 0) {
+    return task.conversation_messages
+  }
+
+  const template = storage.getPromptTemplates().find(item => item.id === task.prompt_template_id) || storage.getActiveTemplate()
+  if (!template) throw new Error('未找到生成此项目所需的提示词模板')
+
+  const messages = llm.buildConversationMessages(template, parseInputData(task.input_data || ''))
+  if (task.output_script) messages.push({ role: 'assistant', content: task.output_script })
+  return messages
+}
+
+/**
+ * 在当前项目的模型会话中继续调整结果。
+ */
+export async function continueConversation(taskId, userMessage, onStart, onChunk, onComplete) {
+  const task = storage.getTask(taskId)
+  if (!task) throw new Error('当前项目不存在')
+
+  const config = storage.getApiConfigs().find(item => item.id === task.api_config_id) || storage.getActiveConfig()
+  if (!config) throw new Error('请先在设置中配置 API')
+
+  const conversationMessages = getConversationMessages(task)
+  const nextUserMessage = { role: 'user', content: userMessage }
+  const chatHistory = Array.isArray(task.chat_history) ? task.chat_history : []
+  const streamingTask = storage.saveTask({
+    ...task,
+    conversation_messages: [...conversationMessages, nextUserMessage],
+    chat_history: [...chatHistory, nextUserMessage],
+    status: 'streaming',
+    error_message: ''
+  })
+  onStart(streamingTask)
+
+  let fullOutput = ''
+  try {
+    await llm.callLLMStreamWithMessages(config, streamingTask.conversation_messages, (chunk) => {
+      fullOutput += chunk
+      onChunk(chunk)
+    })
+
+    const assistantMessage = { role: 'assistant', content: fullOutput }
+    const completedTask = storage.saveTask({
+      ...streamingTask,
+      conversation_messages: [...streamingTask.conversation_messages, assistantMessage],
+      chat_history: [...streamingTask.chat_history, assistantMessage],
+      output_script: fullOutput,
+      status: 'completed'
+    })
+    onComplete(completedTask)
+  } catch (err) {
+    storage.saveTask({
+      ...streamingTask,
       status: 'failed',
       error_message: err.message
     })

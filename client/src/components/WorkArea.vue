@@ -21,24 +21,28 @@
           <el-row :gutter="16">
             <el-col :span="12">
               <el-form-item label="当前账号响应体（非VIP）">
-                <el-input
-                  v-model="inputForm.originalResponse"
-                  @input="persistInput"
-                  type="textarea"
-                  :rows="4"
-                  placeholder="可选：当前非VIP账号的 API 响应 JSON..."
-                />
+                <div ref="originalResponseField" class="response-field">
+                  <el-input
+                    v-model="inputForm.originalResponse"
+                    @input="persistInput"
+                    type="textarea"
+                    :rows="4"
+                    placeholder="可选：当前非VIP账号的 API 响应 JSON..."
+                  />
+                </div>
               </el-form-item>
             </el-col>
             <el-col :span="12">
               <el-form-item label="VIP 会员响应体">
-                <el-input
-                  v-model="inputForm.vipResponse"
-                  @input="persistInput"
-                  type="textarea"
-                  :rows="4"
-                  placeholder="可选：VIP会员账号的 API 响应 JSON（如果有）..."
-                />
+                <div ref="vipResponseField" class="response-field">
+                  <el-input
+                    v-model="inputForm.vipResponse"
+                    @input="persistInput"
+                    type="textarea"
+                    :rows="4"
+                    placeholder="可选：VIP会员账号的 API 响应 JSON（如果有）..."
+                  />
+                </div>
               </el-form-item>
             </el-col>
           </el-row>
@@ -90,7 +94,7 @@
 </template>
 
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue'
 import { MagicStick, CopyDocument, Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import MarkdownIt from 'markdown-it'
@@ -124,6 +128,11 @@ const inputForm = ref({
 
 // 输出标签页
 const outputTab = ref('code')
+const originalResponseField = ref(null)
+const vipResponseField = ref(null)
+let responseSizeObserver
+let originalResponseTextarea
+let vipResponseTextarea
 
 // 从输出中分离代码和使用说明
 const scriptCode = computed(() => {
@@ -149,6 +158,42 @@ const guideText = computed(() => {
 })
 
 const guideHtml = computed(() => markdown.render(guideText.value))
+
+function syncResponseScroll(source, target) {
+  if (target.scrollTop !== source.scrollTop) target.scrollTop = source.scrollTop
+  if (target.scrollLeft !== source.scrollLeft) target.scrollLeft = source.scrollLeft
+}
+
+function syncResponseHeight(source, target) {
+  const sourceHeight = source.offsetHeight
+  if (target.offsetHeight !== sourceHeight) target.style.height = `${sourceHeight}px`
+}
+
+function setupResponseComparison() {
+  originalResponseTextarea = originalResponseField.value?.querySelector('textarea')
+  vipResponseTextarea = vipResponseField.value?.querySelector('textarea')
+  if (!originalResponseTextarea || !vipResponseTextarea) return
+
+  originalResponseTextarea.addEventListener('scroll', () => syncResponseScroll(originalResponseTextarea, vipResponseTextarea))
+  vipResponseTextarea.addEventListener('scroll', () => syncResponseScroll(vipResponseTextarea, originalResponseTextarea))
+
+  if (typeof ResizeObserver === 'undefined') return
+
+  responseSizeObserver = new ResizeObserver((entries) => {
+    entries.forEach(({ target }) => {
+      const pairedTextarea = target === originalResponseTextarea ? vipResponseTextarea : originalResponseTextarea
+      syncResponseHeight(target, pairedTextarea)
+    })
+  })
+  responseSizeObserver.observe(originalResponseTextarea)
+  responseSizeObserver.observe(vipResponseTextarea)
+}
+
+onMounted(setupResponseComparison)
+
+onBeforeUnmount(() => {
+  responseSizeObserver?.disconnect()
+})
 
 // Watch for task changes
 watch(() => props.task, (newTask) => {
@@ -251,6 +296,7 @@ function downloadCode() {
 .input-form {
   margin-top: 0;
 }
+.response-field { width: 100%; }
 
 .input-actions {
   display: flex;
@@ -399,6 +445,7 @@ function downloadCode() {
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   font-size: 13px;
   line-height: 1.6;
+  resize: vertical;
 }
 :deep(.el-textarea__inner), :deep(.el-input__wrapper) { border-radius:10px; box-shadow:0 0 0 1px rgba(0,0,0,.1) inset; background:#fbfbfd; }
 :deep(.el-textarea__inner:focus), :deep(.el-input__wrapper.is-focus) { box-shadow:0 0 0 2px rgba(0,113,227,.55) inset; }

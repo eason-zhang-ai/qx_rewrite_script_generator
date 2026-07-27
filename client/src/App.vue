@@ -61,6 +61,7 @@
           :chat-reply="chatReply"
           @generate="handleGenerate"
           @chat="handleChat"
+          @stop="stopGeneration"
           @update-input="updateInput"
         />
       </section>
@@ -88,6 +89,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { Setting, Monitor, Moon, Sunny } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 import TaskList from './components/TaskList.vue'
 import WorkArea from './components/WorkArea.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
@@ -110,6 +112,7 @@ const output = ref('')
 const chatReply = ref('')
 const themePreference = ref(localStorage.getItem('qx_theme_preference') || 'system')
 let systemThemeQuery
+let activeRequestController
 
 // Computed
 const activeTask = computed(() => {
@@ -176,6 +179,14 @@ function setThemePreference(preference) {
   themePreference.value = preference
   localStorage.setItem('qx_theme_preference', preference)
   applyTheme()
+}
+
+function stopGeneration() {
+  activeRequestController?.abort()
+}
+
+function isAbortedRequest(error) {
+  return error?.name === 'AbortError'
 }
 
 async function createNewTask() {
@@ -247,21 +258,26 @@ async function handleGenerate(inputData) {
 
   isGenerating.value = true
   output.value = ''
+  const controller = new AbortController()
+  activeRequestController = controller
 
   try {
     await generateScript(inputData, activeTaskId.value, (chunk) => {
       output.value += chunk
-    }, (taskId) => {
-      // Update task with new output
-      const index = tasks.value.findIndex(t => t.id === taskId)
-      if (index !== -1) {
-        tasks.value[index].output_script = output.value
-        tasks.value[index].status = 'completed'
+    }, (task) => {
+      replaceTaskInMemory(task)
+      if (activeTaskId.value === task.id) {
+        output.value = task.output_script
       }
-      isGenerating.value = false
-    })
+    }, controller.signal)
   } catch (err) {
-    output.value = `错误: ${err.message}`
+    if (isAbortedRequest(err)) {
+      ElMessage.info('已停止生成')
+    } else {
+      output.value = `错误: ${err.message}`
+    }
+  } finally {
+    if (activeRequestController === controller) activeRequestController = null
     isGenerating.value = false
   }
 }
@@ -276,6 +292,8 @@ async function handleChat(message) {
   isGenerating.value = true
   output.value = ''
   chatReply.value = ''
+  const controller = new AbortController()
+  activeRequestController = controller
 
   try {
     await continueConversation(taskId, message, (task) => {
@@ -291,12 +309,15 @@ async function handleChat(message) {
         output.value = task.output_script
       }
       chatReply.value = ''
-      isGenerating.value = false
-    })
+    }, controller.signal)
   } catch (err) {
-    if (activeTaskId.value === taskId) {
+    if (isAbortedRequest(err)) {
+      ElMessage.info('已停止生成')
+    } else if (activeTaskId.value === taskId) {
       output.value = `错误: ${err.message}`
     }
+  } finally {
+    if (activeRequestController === controller) activeRequestController = null
     chatReply.value = ''
     isGenerating.value = false
   }

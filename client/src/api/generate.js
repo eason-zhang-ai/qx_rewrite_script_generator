@@ -9,9 +9,10 @@ import * as llm from '../utils/llm'
  * @param {string} inputData - JSON 字符串 { rawScript, originalResponse, vipResponse }
  * @param {number|string|null} taskId - 当前项目 ID；未提供时才创建项目
  * @param {function} onChunk - 每个块的回调
- * @param {function} onComplete - 完成时的回调，接收 taskId
+ * @param {function} onComplete - 完成或中断时的回调，接收 task
+ * @param {AbortSignal} signal - 用于中断流式请求的信号
  */
-export async function generateScript(inputData, taskId, onChunk, onComplete) {
+export async function generateScript(inputData, taskId, onChunk, onComplete, signal) {
   // 解析输入数据
   let userInput
   try {
@@ -53,10 +54,10 @@ export async function generateScript(inputData, taskId, onChunk, onComplete) {
     await llm.callLLMStreamWithMessages(config, conversationMessages, (chunk) => {
       fullOutput += chunk
       onChunk(chunk)
-    })
+    }, signal)
 
     // 更新任务为完成
-    storage.saveTask({
+    const completedTask = storage.saveTask({
       ...task,
       output_script: fullOutput,
       status: 'completed',
@@ -64,14 +65,19 @@ export async function generateScript(inputData, taskId, onChunk, onComplete) {
       chat_history: []
     })
 
-    onComplete(task.id)
+    onComplete(completedTask)
   } catch (err) {
-    // 更新任务为失败
-    storage.saveTask({
+    const interrupted = err.name === 'AbortError'
+    const partialMessage = fullOutput ? [{ role: 'assistant', content: fullOutput }] : []
+    const updatedTask = storage.saveTask({
       ...task,
-      status: 'failed',
-      error_message: err.message
+      output_script: fullOutput,
+      status: interrupted ? 'interrupted' : 'failed',
+      error_message: interrupted ? '已停止生成' : err.message,
+      conversation_messages: [...conversationMessages, ...partialMessage],
+      chat_history: []
     })
+    if (interrupted) onComplete(updatedTask)
     throw err
   }
 }
@@ -100,7 +106,7 @@ function getConversationMessages(task) {
 /**
  * 在当前项目的模型会话中继续调整结果。
  */
-export async function continueConversation(taskId, userMessage, onStart, onChunk, onComplete) {
+export async function continueConversation(taskId, userMessage, onStart, onChunk, onComplete, signal) {
   const task = storage.getTask(taskId)
   if (!task) throw new Error('当前项目不存在')
 
@@ -124,7 +130,7 @@ export async function continueConversation(taskId, userMessage, onStart, onChunk
     await llm.callLLMStreamWithMessages(config, streamingTask.conversation_messages, (chunk) => {
       fullOutput += chunk
       onChunk(chunk)
-    })
+    }, signal)
 
     const assistantMessage = { role: 'assistant', content: fullOutput }
     const completedTask = storage.saveTask({
@@ -136,11 +142,17 @@ export async function continueConversation(taskId, userMessage, onStart, onChunk
     })
     onComplete(completedTask)
   } catch (err) {
-    storage.saveTask({
+    const interrupted = err.name === 'AbortError'
+    const partialMessage = fullOutput ? [{ role: 'assistant', content: fullOutput }] : []
+    const updatedTask = storage.saveTask({
       ...streamingTask,
-      status: 'failed',
-      error_message: err.message
+      conversation_messages: [...streamingTask.conversation_messages, ...partialMessage],
+      chat_history: [...streamingTask.chat_history, ...partialMessage],
+      output_script: fullOutput,
+      status: interrupted ? 'interrupted' : 'failed',
+      error_message: interrupted ? '已停止生成' : err.message
     })
+    if (interrupted) onComplete(updatedTask)
     throw err
   }
 }

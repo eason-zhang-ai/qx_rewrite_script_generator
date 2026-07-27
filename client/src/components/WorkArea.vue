@@ -122,7 +122,10 @@
                   aria-label="输入调整要求"
                   @keydown.enter.exact.prevent="sendChat"
                 />
-                <el-button type="primary" :loading="isGenerating" :disabled="!task || !chatInput.trim()" @click="sendChat">
+                <el-button v-if="isGenerating" type="warning" plain @click="$emit('stop')">
+                  停止
+                </el-button>
+                <el-button v-else type="primary" :disabled="!task || !chatInput.trim()" @click="sendChat">
                   发送
                 </el-button>
               </div>
@@ -162,7 +165,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['generate', 'chat', 'update-input'])
+const emit = defineEmits(['generate', 'chat', 'stop', 'update-input'])
 
 // 输入表单
 const inputForm = ref({

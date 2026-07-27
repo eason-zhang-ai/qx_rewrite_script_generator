@@ -23,8 +23,9 @@ export function buildConversationMessages(template, userInput) {
  * @param {Object} config - API 配置 { base_url, api_key, model }
  * @param {Array} messages - OpenAI 兼容的会话消息
  * @param {function} onChunk - 流式输出回调
+ * @param {AbortSignal} signal - 用于中断流式请求的信号
  */
-export async function callLLMStreamWithMessages(config, messages, onChunk) {
+export async function callLLMStreamWithMessages(config, messages, onChunk, signal) {
   const { base_url, api_key, model } = config
 
   // 清理 base_url
@@ -41,7 +42,8 @@ export async function callLLMStreamWithMessages(config, messages, onChunk) {
       model: model || 'gpt-4o',
       messages,
       stream: true
-    })
+    }),
+    signal
   })
 
   if (!response.ok) {
@@ -90,8 +92,8 @@ export async function callLLMStreamWithMessages(config, messages, onChunk) {
  * @param {Object} userInput - 用户输入 { rawScript, originalResponse, vipResponse }
  * @param {function} onChunk - 流式输出回调
  */
-export async function callLLMStream(config, template, userInput, onChunk) {
-  return callLLMStreamWithMessages(config, buildConversationMessages(template, userInput), onChunk)
+export async function callLLMStream(config, template, userInput, onChunk, signal) {
+  return callLLMStreamWithMessages(config, buildConversationMessages(template, userInput), onChunk, signal)
 }
 
 /**
